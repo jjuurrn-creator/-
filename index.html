@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맛있는 떡볶이 만들기!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+
+        body {
+            font-family: 'Jua', sans-serif; /* 귀여운 느낌의 한글 폰트 적용 */
+            background-color: #FFF3E0;
+            user-select: none; /* 드래그 방지 */
+            -webkit-touch-callout: none;
+            touch-action: manipulation; /* 더블 탭 확대 방지 */
+        }
+
+        /* 냄비 내부 액체 색상 전환 효과 */
+        #pot-liquid {
+            transition: background-color 1s ease-in-out;
+        }
+
+        /* 통통 튀는 애니메이션 (재료 들어갈 때) */
+        @keyframes popIn {
+            0% { transform: scale(0) translateY(-50px); opacity: 0; }
+            70% { transform: scale(1.2) translateY(10px); }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 보글보글 끓는 애니메이션 */
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.8; }
+            100% { transform: translateY(-60px) scale(1.5); opacity: 0; }
+        }
+        .bubble {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* 휘젓기 애니메이션 */
+        @keyframes stirMotion {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg) scale(0.98); }
+            50% { transform: rotate(5deg) scale(1.02); }
+            75% { transform: rotate(-5deg) scale(0.98); }
+            100% { transform: rotate(0deg); }
+        }
+        .animate-stir {
+            animation: stirMotion 0.8s ease-in-out infinite;
+        }
+
+        /* 냄비 떨림 애니메이션 (끓을 때) */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px) translateY(1px); }
+            50% { transform: translateX(2px) translateY(-1px); }
+            75% { transform: translateX(-2px) translateY(1px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s infinite;
+        }
+        
+        /* 버튼 클릭 시 살짝 눌리는 효과 */
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex flex-col items-center justify-center overflow-hidden">
+
+    <div id="game-container" class="w-full max-w-md h-full flex flex-col bg-white shadow-2xl relative">
+        
+        <!-- 상단 헤더 -->
+        <header class="bg-red-500 text-white text-center py-4 rounded-b-3xl shadow-md z-10">
+            <h1 class="text-3xl tracking-wider drop-shadow-md">🥘 떡볶이 타이쿤</h1>
+            <p class="text-sm mt-1 opacity-90">최고의 요리사가 되어보세요!</p>
+        </header>
+
+        <!-- 메인 게임 영역 -->
+        <main class="flex-grow flex flex-col items-center justify-start pt-6 px-4 relative overflow-hidden bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CjxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgZmlsbD0iI2ZmZjNlMCIvPgo8Y2lyY2xlIGN4PSIxMCIgY3k9IjEwIiByPSIxLjUiIGZpbGw9IiNmZmRjYjMiLz4KPC9zdmc+')]">
+            
+            <!-- 지시사항 말풍선 -->
+            <div id="instruction-box" class="w-full bg-white border-4 border-yellow-400 text-gray-800 text-center py-3 px-4 rounded-2xl shadow-lg mb-8 text-lg z-10 transition-transform duration-300">
+                게임을 준비 중입니다...
+            </div>
+
+            <!-- 냄비 그래픽 -->
+            <div id="pot-container" class="relative w-72 h-52 mt-4 z-0">
+                <!-- 냄비 본체 -->
+                <div class="absolute inset-0 bg-gray-800 rounded-[120px/80px] shadow-[0_20px_30px_rgba(0,0,0,0.4)] border-b-[15px] border-gray-900 flex items-center justify-center">
+                    
+                    <!-- 왼쪽 손잡이 -->
+                    <div class="absolute -left-6 top-1/2 -translate-y-1/2 w-8 h-16 border-8 border-gray-800 rounded-l-full z-[-1]"></div>
+                    <!-- 오른쪽 손잡이 -->
+                    <div class="absolute -right-6 top-1/2 -translate-y-1/2 w-8 h-16 border-8 border-gray-800 rounded-r-full z-[-1]"></div>
+
+                    <!-- 냄비 내부 (국물) -->
+                    <div id="pot-liquid" class="absolute top-4 left-5 right-5 bottom-6 rounded-[100px/60px] bg-gray-700 shadow-inner overflow-hidden flex items-center justify-center">
+                        <!-- 재료 이모티콘이 추가되는 영역 -->
+                        <div id="ingredients-layer" class="relative w-full h-full"></div>
+                        <!-- 보글보글 거품 영역 -->
+                        <div id="bubbles-layer" class="absolute inset-0 pointer-events-none"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 피드백 메시지 (토스트) -->
+            <div id="toast-message" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black bg-opacity-75 text-white px-6 py-3 rounded-full text-xl font-bold opacity-0 transition-opacity duration-300 z-50 pointer-events-none">
+                메시지
+            </div>
+
+        </main>
+
+        <!-- 하단 컨트롤 패널 -->
+        <footer class="bg-orange-100 p-5 rounded-t-3xl shadow-[0_-5px_20px_rgba(0,0,0,0.1)] z-10">
+            
+            <div id="game-controls">
+                <h3 class="text-gray-600 text-sm mb-2 ml-1 text-center">👇 넣을 재료를 선택하세요 👇</h3>
+                
+                <!-- 재료 버튼 그리드 -->
+                <div class="grid grid-cols-4 gap-3 mb-4">
+                    <button onclick="addIngredient('water')" class="btn-press bg-white border-2 border-blue-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">💧</span><span class="text-xs text-gray-700">물</span>
+                    </button>
+                    <button onclick="addIngredient('gochujang')" class="btn-press bg-white border-2 border-red-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🌶️</span><span class="text-xs text-gray-700">고추장</span>
+                    </button>
+                    <button onclick="addIngredient('sugar')" class="btn-press bg-white border-2 border-gray-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🧂</span><span class="text-xs text-gray-700">설탕</span>
+                    </button>
+                    <button onclick="addIngredient('tteok')" class="btn-press bg-white border-2 border-yellow-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🍡</span><span class="text-xs text-gray-700">떡</span>
+                    </button>
+                    <button onclick="addIngredient('odeng')" class="btn-press bg-white border-2 border-orange-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🍢</span><span class="text-xs text-gray-700">어묵</span>
+                    </button>
+                    <button onclick="addIngredient('greenonion')" class="btn-press bg-white border-2 border-green-200 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🥬</span><span class="text-xs text-gray-700">대파</span>
+                    </button>
+                    <button onclick="addIngredient('egg')" class="btn-press bg-white border-2 border-yellow-300 rounded-xl p-2 shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-3xl mb-1">🥚</span><span class="text-xs text-gray-700">계란</span>
+                    </button>
+                </div>
+
+                <hr class="border-orange-200 mb-3">
+
+                <!-- 행동 버튼 그리드 -->
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="performAction('boil')" class="btn-press bg-red-500 text-white rounded-xl py-3 shadow-md flex items-center justify-center text-lg">
+                        🔥 끓이기
+                    </button>
+                    <button onclick="performAction('stir')" class="btn-press bg-yellow-500 text-white rounded-xl py-3 shadow-md flex items-center justify-center text-lg">
+                        🥄 젓기
+                    </button>
+                    <button onclick="performAction('finish')" class="btn-press bg-green-500 text-white rounded-xl py-3 shadow-md flex items-center justify-center text-lg">
+                        🍽️ 완성!
+                    </button>
+                </div>
+            </div>
+
+            <!-- 결과 화면 컨트롤 (숨김) -->
+            <div id="result-controls" class="hidden flex-col items-center justify-center py-4">
+                <h2 class="text-2xl text-red-500 mb-4">맛있는 떡볶이 완성! 🤤</h2>
+                <button onclick="initGame()" class="btn-press bg-orange-500 text-white px-8 py-3 rounded-full text-xl shadow-lg animate-bounce">
+                    다시 만들기 🔄
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // 게임 상태 관리
+        let currentStageIndex = 0;
+        let ingredientsInPot = [];
+        let bubbleInterval = null;
+        let isAnimating = false;
+
+        // 재료 데이터
+        const ingredientData = {
+            'water': { icon: '💧', name: '물' },
+            'gochujang': { icon: '🌶️', name: '고추장' },
+            'sugar': { icon: '🧂', name: '설탕' },
+            'tteok': { icon: '🍡', name: '떡' },
+            'odeng': { icon: '🍢', name: '어묵' },
+            'greenonion': { icon: '🥬', name: '대파' },
+            'egg': { icon: '🥚', name: '계란' }
+        };
+
+        // 스테이지 정의
+        const stages = [
+            {
+                // Stage 0: 물 끓이기
+                instruction: "1. 냄비에 <b>[물]</b>을 넣고 <b>[끓이기]</b>를 눌러주세요!",
+                requiredIngredients: ['water'],
+                requiredAction: 'boil',
+                potColor: '#81D4FA' // 맑은 물 색상
+            },
+            {
+                // Stage 1: 양념 만들기
+                instruction: "2. 물이 끓어요! <b>[고추장]</b>과 <b>[설탕]</b>을 넣고 <b>[젓기]</b>를 누르세요!",
+                requiredIngredients: ['gochujang', 'sugar'],
+                requiredAction: 'stir',
+                potColor: '#EF5350' // 붉은 양념 색상
+            },
+            {
+                // Stage 2: 메인 재료 넣기
+                instruction: "3. 매콤달콤 국물 완성! <b>[떡]</b>과 <b>[어묵]</b>을 넣고 <b>[끓이기]</b>!",
+                requiredIngredients: ['tteok', 'odeng'],
+                requiredAction: 'boil',
+                potColor: '#D32F2F' // 진한 떡볶이 국물 색상
+            },
+            {
+                // Stage 3: 고명 올리기
+                instruction: "4. 거의 다 됐어요! <b>[대파]</b>와 <b>[계란]</b>을 넣고 <b>[완성!]</b>",
+                requiredIngredients: ['greenonion', 'egg'],
+                requiredAction: 'finish',
+                potColor: '#B71C1C' // 가장 진하고 먹음직스러운 색상
+            }
+        ];
+
+        const instructionBox = document.getElementById('instruction-box');
+        const potLiquid = document.getElementById('pot-liquid');
+        const potContainer = document.getElementById('pot-container');
+        const ingredientsLayer = document.getElementById('ingredients-layer');
+        const bubblesLayer = document.getElementById('bubbles-layer');
+        const toastMessage = document.getElementById('toast-message');
+        const gameControls = document.getElementById('game-controls');
+        const resultControls = document.getElementById('result-controls');
+
+        let toastTimeout;
+
+        // 게임 초기화
+        function initGame() {
+            currentStageIndex = 0;
+            ingredientsInPot = [];
+            ingredientsLayer.innerHTML = '';
+            stopBubbles();
+            potContainer.classList.remove('animate-shake');
+            potLiquid.classList.remove('animate-stir');
+            potLiquid.style.backgroundColor = '#4B5563'; // 빈 냄비(회색)
+            
+            gameControls.classList.remove('hidden');
+            resultControls.classList.add('hidden');
+            resultControls.classList.remove('flex');
+            
+            updateInstruction();
+        }
+
+        // 지시사항 업데이트
+        function updateInstruction() {
+            if (currentStageIndex < stages.length) {
+                instructionBox.innerHTML = stages[currentStageIndex].instruction;
+                // 말풍선 통통 튀는 효과
+                instructionBox.style.transform = 'scale(1.05)';
+                setTimeout(() => { instructionBox.style.transform = 'scale(1)'; }, 200);
+            } else {
+                instructionBox.innerHTML = "🎉 환상적인 떡볶이가 완성되었습니다! 🎉";
+            }
+        }
+
+        // 토스트 메시지 띄우기
+        function showToast(msg, colorClass = 'bg-black') {
+            toastMessage.textContent = msg;
+            toastMessage.className = `absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-opacity-80 text-white px-6 py-3 rounded-full text-xl font-bold transition-opacity duration-300 z-50 pointer-events-none ${colorClass}`;
+            toastMessage.style.opacity = '1';
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastMessage.style.opacity = '0';
+            }, 1500);
+        }
+
+        // 재료 넣기 버튼 클릭
+        function addIngredient(ingId) {
+            if (currentStageIndex >= stages.length || isAnimating) return;
+
+            const currentStage = stages[currentStageIndex];
+
+            // 이미 넣은 재료인지 확인
+            if (ingredientsInPot.includes(ingId)) {
+                showToast('이미 넣은 재료예요!', 'bg-gray-800');
+                return;
+            }
+
+            // 현재 스테이지에 필요한 재료인지 확인
+            if (currentStage.requiredIngredients.includes(ingId)) {
+                // 정답 재료
+                ingredientsInPot.push(ingId);
+                renderIngredientInPot(ingId);
+                showToast(`${ingredientData[ingId].name} 퐁당!`, 'bg-green-600');
+                
+                // 해당 스테이지의 모든 재료를 넣었는지 확인
+                const allAdded = currentStage.requiredIngredients.every(req => ingredientsInPot.includes(req));
+                if (allAdded) {
+                    setTimeout(() => {
+                        let actionName = currentStage.requiredAction === 'boil' ? '[끓이기]' : 
+                                         currentStage.requiredAction === 'stir' ? '[젓기]' : '[완성!]';
+                        showToast(`이제 ${actionName}를 눌러주세요!`, 'bg-blue-600');
+                    }, 800);
+                }
+            } else {
+                // 오답 재료
+                showToast('앗! 아직 그 재료를 넣을 순서가 아니에요.', 'bg-red-600');
+            }
+        }
+
+        // 냄비 안에 이모티콘 렌더링
+        function renderIngredientInPot(ingId) {
+            const icon = ingredientData[ingId].icon;
+            const el = document.createElement('div');
+            el.textContent = icon;
+            el.className = 'absolute text-4xl animate-pop-in drop-shadow-md';
+            
+            // 냄비 안쪽 랜덤 위치에 배치 (중앙 위주)
+            const randomTop = 20 + Math.random() * 50; // 20% ~ 70%
+            const randomLeft = 15 + Math.random() * 60; // 15% ~ 75%
+            
+            el.style.top = `${randomTop}%`;
+            el.style.left = `${randomLeft}%`;
+            
+            // 약간의 랜덤 회전
+            const randomRotation = -20 + Math.random() * 40;
+            el.style.transform = `rotate(${randomRotation}deg)`;
+
+            ingredientsLayer.appendChild(el);
+        }
+
+        // 행동 버튼 클릭 (끓이기, 젓기, 완성)
+        function performAction(actionId) {
+            if (currentStageIndex >= stages.length || isAnimating) return;
+
+            const currentStage = stages[currentStageIndex];
+
+            // 필요한 재료를 모두 넣었는지 확인
+            const allAdded = currentStage.requiredIngredients.every(req => ingredientsInPot.includes(req));
+
+            if (!allAdded) {
+                showToast('아직 재료를 다 넣지 않았어요!', 'bg-red-600');
+                return;
+            }
+
+            // 올바른 행동인지 확인
+            if (currentStage.requiredAction === actionId) {
+                // 성공! 다음 스테이지로 진행
+                isAnimating = true;
+
+                if (actionId === 'boil') {
+                    showToast('보글보글 끓이는 중...', 'bg-orange-500');
+                    potContainer.classList.add('animate-shake');
+                    startBubbles();
+                    setTimeout(() => {
+                        potContainer.classList.remove('animate-shake');
+                        stopBubbles();
+                        advanceStage(currentStage.potColor);
+                    }, 2500);
+
+                } else if (actionId === 'stir') {
+                    showToast('맛있게 섞는 중...', 'bg-orange-500');
+                    potLiquid.classList.add('animate-stir');
+                    setTimeout(() => {
+                        potLiquid.classList.remove('animate-stir');
+                        advanceStage(currentStage.potColor);
+                    }, 2000);
+
+                } else if (actionId === 'finish') {
+                    advanceStage(currentStage.potColor);
+                }
+
+            } else {
+                // 오답 행동
+                let correctActionStr = currentStage.requiredAction === 'boil' ? '[끓이기]' : '[젓기]';
+                showToast(`지금은 ${correctActionStr}를 할 차례예요!`, 'bg-red-600');
+            }
+        }
+
+        // 스테이지 넘어가기 로직
+        function advanceStage(newColor) {
+            potLiquid.style.backgroundColor = newColor; // 냄비 색상 변경
+            
+            currentStageIndex++;
+            ingredientsInPot = []; // 다음 스테이지를 위해 현재 넣은 재료 배열 초기화 (화면엔 유지)
+            
+            updateInstruction();
+            isAnimating = false;
+
+            if (currentStageIndex >= stages.length) {
+                // 게임 클리어 처리
+                showToast('완성! 맛있게 드세요!', 'bg-green-600');
+                gameControls.classList.add('hidden');
+                resultControls.classList.remove('hidden');
+                resultControls.classList.add('flex');
+                createConfetti();
+            }
+        }
+
+        // 보글보글 거품 생성 로직
+        function startBubbles() {
+            if(bubbleInterval) clearInterval(bubbleInterval);
+            
+            bubbleInterval = setInterval(() => {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                
+                // 크기 랜덤
+                const size = 5 + Math.random() * 15;
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                
+                // 위치 랜덤 (냄비 안쪽)
+                bubble.style.left = `${10 + Math.random() * 80}%`;
+                bubble.style.top = `${60 + Math.random() * 30}%`;
+                
+                // 애니메이션 시간 랜덤
+                const duration = 0.5 + Math.random() * 1;
+                bubble.style.animation = `bubbleRise ${duration}s ease-in forwards`;
+                
+                bubblesLayer.appendChild(bubble);
+                
+                // 애니메이션 끝나면 제거
+                setTimeout(() => {
+                    if(bubblesLayer.contains(bubble)) {
+                        bubblesLayer.removeChild(bubble);
+                    }
+                }, duration * 1000);
+
+            }, 100);
+        }
+
+        function stopBubbles() {
+            if(bubbleInterval) {
+                clearInterval(bubbleInterval);
+                bubbleInterval = null;
+            }
+            bubblesLayer.innerHTML = '';
+        }
+
+        // 완료 시 폭죽 효과 (간단한 이모티콘 흩뿌리기)
+        function createConfetti() {
+            const emojis = ['✨', '🎉', '🤤', '👍', '❤️'];
+            for(let i=0; i<30; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    confetti.style.position = 'absolute';
+                    confetti.style.left = '50%';
+                    confetti.style.top = '40%';
+                    confetti.style.fontSize = '2rem';
+                    confetti.style.pointerEvents = 'none';
+                    confetti.style.zIndex = '100';
+                    
+                    // 무작위로 튀어나가는 각도와 거리
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 50 + Math.random() * 100;
+                    const dx = Math.cos(angle) * velocity;
+                    const dy = Math.sin(angle) * velocity - 100; // 위로 솟구치게
+                    
+                    confetti.style.transform = `translate(-50%, -50%)`;
+                    confetti.style.transition = 'transform 1s cubic-bezier(0.1, 0.8, 0.3, 1), opacity 1s';
+                    
+                    document.body.appendChild(confetti);
+                    
+                    // 약간의 딜레이 후 퍼짐
+                    requestAnimationFrame(() => {
+                        confetti.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random()*360}deg)`;
+                        confetti.style.opacity = '0';
+                    });
+                    
+                    setTimeout(() => confetti.remove(), 1000);
+                }, i * 30);
+            }
+        }
+
+        // 창이 로드되면 게임 초기화 실행
+        window.onload = () => {
+            initGame();
+        };
+
+    </script>
+</body>
+</html>
